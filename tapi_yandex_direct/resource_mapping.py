@@ -29,12 +29,28 @@ RESOURCE_MAPPING_V5 = {
     "ads": {
         "resource": "json/v5/ads",
         "docs": "https://yandex.ru/dev/direct/doc/ru/ads/ads",
-        "methods": ["get", "add", "update", "delete", "moderate", "suspend", "resume", "archive", "unarchive"],
+        "methods": [
+            "get",
+            "add",
+            "update",
+            "delete",
+            "moderate",
+            "suspend",
+            "resume",
+            "archive",
+            "unarchive",
+        ],
     },
     "agencyclients": {
         "resource": "json/v5/agencyclients",
         "docs": "https://yandex.ru/dev/direct/doc/ru/agencyclients/agencyclients",
-        "methods": ["get", "add", "update", "addPassportOrganization", "addPassportOrganizationMember"],
+        "methods": [
+            "get",
+            "add",
+            "update",
+            "addPassportOrganization",
+            "addPassportOrganizationMember",
+        ],
     },
     "audiencetargets": {
         "resource": "json/v5/audiencetargets",
@@ -54,7 +70,16 @@ RESOURCE_MAPPING_V5 = {
     "campaigns": {
         "resource": "json/v5/campaigns",
         "docs": "https://yandex.ru/dev/direct/doc/ru/campaigns/campaigns",
-        "methods": ["get", "add", "update", "delete", "archive", "unarchive", "suspend", "resume"],
+        "methods": [
+            "get",
+            "add",
+            "update",
+            "delete",
+            "archive",
+            "unarchive",
+            "suspend",
+            "resume",
+        ],
     },
     "changes": {
         "resource": "json/v5/changes",
@@ -128,7 +153,10 @@ RESOURCE_MAPPING_V5 = {
     },
     "negativekeywordsharedsets": {
         "resource": "json/v5/negativekeywordsharedsets",
-        "docs": "https://yandex.ru/dev/direct/doc/ru/negativekeywordsharedsets/negativekeywordsharedsets",
+        "docs": (
+            "https://yandex.ru/dev/direct/doc/ru/"
+            "negativekeywordsharedsets/negativekeywordsharedsets"
+        ),
         "methods": ["get", "add", "update", "delete"],
     },
     "reports": {
@@ -147,7 +175,10 @@ RESOURCE_MAPPING_V5 = {
         },
     },
     "debugtoken": {
-        "resource": "oauth.yandex.ru/authorize?response_type=token&client_id={client_id}",
+        "resource": (
+            "oauth.yandex.ru/authorize?response_type=token&"
+            "client_id={client_id}"
+        ),
         "docs": "https://yandex.ru/dev/direct/doc/ru/concepts/auth-token",
         "methods": [],
     },

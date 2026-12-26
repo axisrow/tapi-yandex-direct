@@ -311,3 +311,39 @@ def test_v4live_supported_methods_match_matrix_candidates():
             f"{method} is supported as v4 candidate but has v5 equivalent "
             f"{mod.V4_TO_V5_MAP[method]!r} — should not be implemented"
         )
+
+
+@pytest.mark.parametrize(
+    "error_type, payload",
+    [
+        (exc.YandexDirectApiError, "unavailable"),
+        (exc.V4LiveTokenError, {"error_code": 53, "error_str": "Invalid token"}),
+        (
+            exc.YandexDirectTokenError,
+            {
+                "error": {
+                    "error_code": 53,
+                    "request_id": "test",
+                    "error_string": "Invalid token",
+                    "error_detail": "",
+                }
+            },
+        ),
+    ],
+)
+def test_api_error_round_trip_with_client_context(error_type, payload):
+    import copy
+    import pickle
+
+    from requests import Response
+
+    response = Response()
+    response.status_code = 200
+    error = error_type(response, payload, client="test-client", store={})
+    for restored in (copy.copy(error), pickle.loads(pickle.dumps(error))):
+        assert type(restored) is error_type
+        assert restored.client == error.client
+        assert restored.data == payload
+        assert restored.response.status_code == 200
+        assert restored.args == (restored.response, payload)
+        assert str(restored) == str(error)

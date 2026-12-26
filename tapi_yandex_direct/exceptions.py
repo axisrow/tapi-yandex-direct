@@ -17,6 +17,11 @@ class YandexDirectApiError(Exception):
         self.data = data
         self.client = client
 
+    def __reduce__(self):
+        # tapi2 passes client by keyword, so args alone cannot replay __init__.
+        # Restore the original positional args and the full adapter state.
+        return Exception.__new__, (type(self), *self.args), self.__dict__
+
     def __str__(self):
         return "{} {} {}\nHEADERS = {}\nURL = {}".format(
             self.response.status_code,
@@ -51,18 +56,15 @@ class YandexDirectClientError(YandexDirectApiError):
 
 
 class YandexDirectTokenError(YandexDirectClientError):
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
+    pass
 
 
 class YandexDirectNotEnoughUnitsError(YandexDirectClientError):
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
+    pass
 
 
 class YandexDirectRequestsLimitError(YandexDirectClientError):
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
+    pass
 
 
 class V4LiveError(YandexDirectApiError):
@@ -110,6 +112,7 @@ class V4LiveRequestsLimitError(V4LiveError):
 
 class BackwardCompatibilityError(Exception):
     def __init__(self, name):
+        super().__init__(name)
         self.name = name
 
     def __str__(self):
