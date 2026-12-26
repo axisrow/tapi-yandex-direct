@@ -360,8 +360,14 @@ client = YandexDirect(
 
     # Report generation mode: online, offline or auto.
     processing_mode="offline",
-    # When requesting a report, it will wait until the report is prepared and download it.
+    # Poll for the report. When disabled or a limit is reached, check report.status_code
+    # for HTTP 201/202 before reading the report.
     wait_report=True,
+    # Maximum attempts including the initial request.
+    retries_if_report_not_ready=5,
+    # Stop if retryIn exceeds this many seconds. Defaults allow at most 4 × 60 seconds
+    # of polling sleeps, excluding HTTP request time.
+    max_report_poll_delay_seconds=60,
     # Monetary values in the report are returned in currency with an accuracy of two decimal places.
     return_money_in_micros=False,
     # Do not display a line with the report name and date range in the report.
