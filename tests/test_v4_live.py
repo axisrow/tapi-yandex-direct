@@ -194,6 +194,30 @@ def test_v4live_error_code_54_retries_when_enabled(monkeypatch):
     assert len(responses.calls) == 2
 
 
+@pytest.mark.parametrize(
+    "status, code, expected_delays",
+    [(200, 52, [1]), (500, 71, [1]), (200, 71, [])],
+)
+@responses.activate
+def test_v4live_server_retry_limit(monkeypatch, status, code, expected_delays):
+    import tapi_yandex_direct.v4.adapter as adapter_mod
+
+    delays = []
+    monkeypatch.setattr(adapter_mod.time, "sleep", delays.append)
+    responses.add(
+        responses.POST,
+        V4_LIVE_URL,
+        json={"error_code": code, "error_str": "Error", "error_detail": ""},
+        status=status,
+    )
+    client = _make_client(retries_if_server_error=2)
+    with pytest.raises(exc.V4LiveError) as info:
+        client.v4live().post(data={"method": "GetClientsUnits", "param": []})
+    assert info.value.error_code == code
+    assert delays == expected_delays
+    assert len(responses.calls) == 1 + len(expected_delays)
+
+
 @responses.activate
 def test_v4live_arbitrary_error_raises_v4live_error():
     responses.add(
