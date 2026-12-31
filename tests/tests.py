@@ -468,7 +468,10 @@ def test_v5_persistent_units_152_stops_and_raises(monkeypatch):
     ],
 )
 @responses.activate
-def test_pending_report_stops(monkeypatch, status, options, retry_in, expected_sleeps):
+def test_pending_report_stops(
+    monkeypatch, caplog, status, options, retry_in, expected_sleeps
+):
+    caplog.set_level(logging.INFO, logger=adapter_mod.logger.name)
     sleeps = []
 
     def record_sleep(seconds):
@@ -487,4 +490,14 @@ def test_pending_report_stops(monkeypatch, status, options, retry_in, expected_s
 
     assert report.status_code == status
     assert sleeps == expected_sleeps
+    retry_logs = [
+        record
+        for record in caplog.records
+        if record.name == adapter_mod.logger.name
+        and record.getMessage().startswith("Re-request after ")
+    ]
+    assert [record.args for record in retry_logs] == [(delay,) for delay in sleeps]
+    assert [record.getMessage() for record in retry_logs] == [
+        f"Re-request after {delay} seconds" for delay in sleeps
+    ]
     assert len(responses.calls) == len(expected_sleeps) + 1
