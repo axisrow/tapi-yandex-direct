@@ -260,7 +260,7 @@ class YandexDirectClientAdapter(JSONAdapterMixin, TapiAdapter):
             # Return the pending response instead of polling before retryIn.
             if sleep > api_params.get("max_report_poll_delay_seconds", 60):
                 return False
-            logger.info("Re-request after {} seconds".format(sleep))
+            logger.info("Re-request after %s seconds", sleep)
             time.sleep(sleep)
             return True
 
