@@ -194,6 +194,30 @@ def test_v4live_error_code_54_retries_when_enabled(monkeypatch):
     assert len(responses.calls) == 2
 
 
+@pytest.mark.parametrize(
+    "status, code, expected_delays",
+    [(200, 52, [1]), (500, 71, [1]), (200, 71, [])],
+)
+@responses.activate
+def test_v4live_server_retry_limit(monkeypatch, status, code, expected_delays):
+    import tapi_yandex_direct.v4.adapter as adapter_mod
+
+    delays = []
+    monkeypatch.setattr(adapter_mod.time, "sleep", delays.append)
+    responses.add(
+        responses.POST,
+        V4_LIVE_URL,
+        json={"error_code": code, "error_str": "Error", "error_detail": ""},
+        status=status,
+    )
+    client = _make_client(retries_if_server_error=2)
+    with pytest.raises(exc.V4LiveError) as info:
+        client.v4live().post(data={"method": "GetClientsUnits", "param": []})
+    assert info.value.error_code == code
+    assert delays == expected_delays
+    assert len(responses.calls) == 1 + len(expected_delays)
+
+
 @responses.activate
 def test_v4live_arbitrary_error_raises_v4live_error():
     responses.add(
@@ -287,3 +311,39 @@ def test_v4live_supported_methods_match_matrix_candidates():
             f"{method} is supported as v4 candidate but has v5 equivalent "
             f"{mod.V4_TO_V5_MAP[method]!r} — should not be implemented"
         )
+
+
+@pytest.mark.parametrize(
+    "error_type, payload",
+    [
+        (exc.YandexDirectApiError, "unavailable"),
+        (exc.V4LiveTokenError, {"error_code": 53, "error_str": "Invalid token"}),
+        (
+            exc.YandexDirectTokenError,
+            {
+                "error": {
+                    "error_code": 53,
+                    "request_id": "test",
+                    "error_string": "Invalid token",
+                    "error_detail": "",
+                }
+            },
+        ),
+    ],
+)
+def test_api_error_round_trip_with_client_context(error_type, payload):
+    import copy
+    import pickle
+
+    from requests import Response
+
+    response = Response()
+    response.status_code = 200
+    error = error_type(response, payload, client="test-client", store={})
+    for restored in (copy.copy(error), pickle.loads(pickle.dumps(error))):
+        assert type(restored) is error_type
+        assert restored.client == error.client
+        assert restored.data == payload
+        assert restored.response.status_code == 200
+        assert restored.args == (restored.response, payload)
+        assert str(restored) == str(error)

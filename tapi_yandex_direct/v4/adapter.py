@@ -190,11 +190,12 @@ class V4LiveClientAdapter(JSONAdapterMixin, TapiAdapter):
                 return True
             return False
 
-        if code in (52, 1000, 1001, 1002) or response.status_code == 500:
-            if repeat_number < api_params.get("retries_if_server_error", 5):
-                logger.warning("v4 Live server error (code=%s), retry in 1s", code)
-                time.sleep(1)
-                return True
+        if (
+            code in (52, 1000, 1001, 1002) or response.status_code == 500
+        ) and repeat_number < api_params.get("retries_if_server_error", 5):
+            logger.warning("v4 Live server error (code=%s), retry in 1s", code)
+            time.sleep(1)
+            return True
 
         return False
 

@@ -131,7 +131,7 @@ class YandexDirectClientAdapter(JSONAdapterMixin, TapiAdapter):
         return params
 
     def get_error_message(
-        self, data: Union[None, dict], response: Response = None
+        self, data: Optional[dict], response: Response = None
     ) -> dict:
         if data is None:
             return {"error_text": response.content.decode()}
@@ -173,12 +173,12 @@ class YandexDirectClientAdapter(JSONAdapterMixin, TapiAdapter):
 
         data = self.response_to_native(response)
 
-        if isinstance(data, dict) and data.get("error"):
+        if (
+            isinstance(data, dict) and data.get("error")
+        ) or response.status_code in (201, 202):
             raise ResponseProcessException(ClientError, data)
-        elif response.status_code in (201, 202):
-            raise ResponseProcessException(ClientError, data)
-        else:
-            data = super().process_response(response, request_kwargs, **kwargs)
+
+        data = super().process_response(response, request_kwargs, **kwargs)
 
         if response.request.path_url == REPORTS_RESOURCE_URL:
             self._store_report_columns(data, response, request_kwargs, **kwargs)
@@ -311,11 +311,12 @@ class YandexDirectClientAdapter(JSONAdapterMixin, TapiAdapter):
             logger.error("Max number of reports limit exceeded, retries exhausted")
             return False
 
-        elif error_code in (52, 1000, 1001, 1002) or status_code == 500:
-            if repeat_number < api_params.get("retries_if_server_error", 5):
-                logger.warning("Server error. Re-request after 1 second")
-                time.sleep(1)
-                return True
+        elif (
+            error_code in (52, 1000, 1001, 1002) or status_code == 500
+        ) and repeat_number < api_params.get("retries_if_server_error", 5):
+            logger.warning("Server error. Re-request after 1 second")
+            time.sleep(1)
+            return True
 
         return False
 
@@ -350,9 +351,7 @@ class YandexDirectClientAdapter(JSONAdapterMixin, TapiAdapter):
             raise NotImplementedError("For reports resource only")
 
         lines = io.StringIO(data)
-        iterator = (line.rstrip("\r\n") for line in lines)
-
-        return iterator
+        return (line.rstrip("\r\n") for line in lines)
 
     def _store_report_columns(
         self,
