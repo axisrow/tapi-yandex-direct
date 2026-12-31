@@ -252,11 +252,17 @@ class YandexDirectClientAdapter(JSONAdapterMixin, TapiAdapter):
 
         if status_code in (201, 202):
             logger.info("Report not ready")
-            if api_params.get("wait_report", True):
-                sleep = int(response.headers.get("retryIn", 10))
-                logger.info("Re-request after {} seconds".format(sleep))
-                time.sleep(sleep)
-                return True
+            if not api_params.get("wait_report", True):
+                return False
+            if repeat_number >= api_params.get("retries_if_report_not_ready", 5):
+                return False
+            sleep = int(response.headers.get("retryIn", 10))
+            # Return the pending response instead of polling before retryIn.
+            if sleep > api_params.get("max_report_poll_delay_seconds", 60):
+                return False
+            logger.info("Re-request after {} seconds".format(sleep))
+            time.sleep(sleep)
+            return True
 
         if error_code == 152:
             # "Not enough units" is an API-points quota error, distinct from the

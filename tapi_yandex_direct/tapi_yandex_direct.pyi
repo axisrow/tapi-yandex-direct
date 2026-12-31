@@ -113,6 +113,8 @@ class YandexDirect:
         language: str = None,
         processing_mode: str = "offline",
         wait_report: bool = True,
+        retries_if_report_not_ready: int = 5,
+        max_report_poll_delay_seconds: int = 60,
         return_money_in_micros: bool = False,
         skip_report_header: bool = True,
         skip_column_header: bool = False,
@@ -133,7 +135,9 @@ class YandexDirect:
         :param language: The language in which the data for directories and errors will be returned.
 
         :param processing_mode: (report resource) Report generation mode: online, offline or auto.
-        :param wait_report: (report resource) When requesting a report, it will wait until the report is prepared and download it.
+        :param wait_report: (report resource) Poll for the report while the attempt and delay limits allow.
+        :param retries_if_report_not_ready: Maximum total attempts including the initial request.
+        :param max_report_poll_delay_seconds: Return the pending response if retryIn exceeds this delay.
         :param return_money_in_micros: (report resource) Monetary values in the report are returned in currency with an accuracy of two decimal places.
         :param skip_report_header: (report resource) Do not display a line with the report name and date range in the report.
         :param skip_column_header: (report resource) Do not display a line with field names in the report.

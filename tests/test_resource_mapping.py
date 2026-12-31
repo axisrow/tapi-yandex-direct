@@ -35,7 +35,8 @@ def test_archive_supporting_resources(name):
 def test_reports_has_docs_pages():
     """Issue #10: reports exposes documentation sub-pages."""
     pages = RESOURCE_MAPPING_V5["reports"]["docs_pages"]
-    assert set(pages) == {"type", "period", "fields-list", "headers"}
+    assert set(pages) == {"type", "period", "fields-list", "headers", "units"}
+    assert pages["units"] == "https://yandex.ru/dev/direct/doc/ru/concepts/units"
     for url in pages.values():
         assert url.startswith("https://yandex.ru/dev/direct/doc/ru/")
 
