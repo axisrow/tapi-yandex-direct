@@ -453,3 +453,38 @@ def test_v5_persistent_units_152_stops_and_raises(monkeypatch):
             data={"method": "get", "params": {"FieldNames": ["ClientId"]}}
         )
     assert len(responses.calls) == 2
+
+
+@pytest.mark.parametrize(
+    "status, options, retry_in, expected_sleeps",
+    [
+        (201, {}, "10", [10] * 4),
+        (202, {"retries_if_report_not_ready": 2}, "0", [0]),
+        (202, {"retries_if_report_not_ready": 1}, "10", []),
+        (201, {"wait_report": False}, "10", []),
+        (202, {}, "3600", []),
+        (201, {"max_report_poll_delay_seconds": 2}, "3", []),
+        (202, {}, "60", [60] * 4),
+    ],
+)
+@responses.activate
+def test_pending_report_stops(monkeypatch, status, options, retry_in, expected_sleeps):
+    sleeps = []
+
+    def record_sleep(seconds):
+        assert len(sleeps) < len(expected_sleeps), "unexpected extra poll"
+        sleeps.append(seconds)
+
+    monkeypatch.setattr(adapter_mod.time, "sleep", record_sleep)
+    responses.add(
+        responses.POST,
+        "https://api.direct.yandex.com/json/v5/reports",
+        headers={"retryIn": retry_in},
+        status=status,
+    )
+    local_client = YandexDirect(access_token="", **options)
+    report = local_client.reports().post(data={"params": {"ReportName": "pending"}})
+
+    assert report.status_code == status
+    assert sleeps == expected_sleeps
+    assert len(responses.calls) == len(expected_sleeps) + 1
